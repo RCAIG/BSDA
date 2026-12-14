@@ -4,15 +4,15 @@
 """
 PerceptionAgent/perception_agent_agentic.py
 
-Perception details agent loop（details）：
-- Deliberation: details/details
-- Tool Calling: details quality_check / align / describe
-- Observation: details
-- Memory Update: details memory trace
+Perception 阶段的最小可复现 agent loop（论文友好）：
+- Deliberation: 判断是否需要对齐/质量检查
+- Tool Calling: 调用 quality_check / align / describe
+- Observation: 接收工具结果
+- Memory Update: 写回 memory trace
 
-details：
-- details“details agent loop”，details；
-- details Detection details ReAct details，details Perception details。
+说明：
+- 该模块是“受控 agent loop”，适合视觉前处理场景；
+- 与 Detection 的 ReAct 版本形成统一叙事，但 Perception 默认不需要开放式多轮工具搜索。
 """
 
 from __future__ import annotations
@@ -150,12 +150,12 @@ class PerceptionMemory:
 @dataclass
 class PerceptionAgentAgentic:
     """
-    details Perception agent：
-    - details；
-    - details，details。
+    受控式 Perception agent：
+    - 通过可注入工具函数运行固定循环；
+    - 保持输出可追溯，便于论文复现。
     """
 
-    # details（details，details）
+    # 工具函数（外部注入，避免绑定具体模型实现）
     describe_fn: Callable[[Path], Dict[str, Any]]
     quality_check_fn: Optional[Callable[[Path, Path], Dict[str, Any]]] = None
     align_fn: Optional[Callable[[Path, Path], Dict[str, Any]]] = None
@@ -175,9 +175,10 @@ class PerceptionAgentAgentic:
         lat: Optional[float] = None,
         lon: Optional[float] = None,
         geocode_language: str = "en",
+        geocode: bool = True,
     ) -> Dict[str, Any]:
         """
-        details perception agent loop。
+        运行 perception agent loop。
         """
         memory = PerceptionMemory()
         memory.need_alignment = bool(force_alignment)
@@ -192,7 +193,7 @@ class PerceptionAgentAgentic:
         if self.quality_check_fn is not None:
             quality_obs = self.quality_check_fn(pre_image, post_image) or {}
             memory.quality_ok = bool(quality_obs.get("quality_ok", True))
-            # details，details
+            # 若质量检查表明视角偏差大，则建议对齐
             if bool(quality_obs.get("suggest_alignment", False)):
                 memory.need_alignment = True
         memory.steps.append(
@@ -213,8 +214,13 @@ class PerceptionAgentAgentic:
         align_obs: Dict[str, Any] = {"applied": False}
         aligned_pre = pre_image
         aligned_post = post_image
-        align_callable: Optional[Callable[[Path, Path], Dict[str, Any]]] = self.align_fn or _align_tool_fn
-        if memory.need_alignment and align_callable is not None:
+        align_callable = self.align_fn
+        if align_callable is None and _align_tool_fn is not None:
+            def align_callable(pre: Path, post: Path) -> Dict[str, Any]:
+                folder = pre.parent / 'alignment' / f'{pre.stem}-{post.stem}'
+                return _align_tool_fn(pre, post, folder)
+        alignment_attempted = memory.need_alignment and align_callable is not None
+        if alignment_attempted:
             align_obs = align_callable(pre_image, post_image) or {}
             aligned_pre = Path(_safe_str(align_obs.get("aligned_pre_path")) or str(pre_image))
             aligned_post = Path(_safe_str(align_obs.get("aligned_post_path")) or str(post_image))
@@ -222,7 +228,7 @@ class PerceptionAgentAgentic:
             PerceptionMemoryStep(
                 iteration=2,
                 deliberation="Apply alignment if needed to improve cross-time comparability.",
-                action="align" if (memory.need_alignment and align_callable is not None) else "skip_align",
+                action="align" if alignment_attempted else "skip_align",
                 action_input={"pre_image": str(pre_image), "post_image": str(post_image)},
                 observation=align_obs,
                 memory_update={
@@ -232,14 +238,18 @@ class PerceptionAgentAgentic:
             )
         )
         alignment_used = bool(align_obs.get("applied", False))
+        alignment_failed = alignment_attempted and not alignment_used
         alignment_summary = {
+            "attempted": alignment_attempted,
             "used": alignment_used,
-            "method": _safe_str(align_obs.get("method")) if alignment_used else "",
+            "method": _safe_str(align_obs.get("method")),
             "reason": _safe_str(align_obs.get("reason")) if not alignment_used else "",
-            "failed": bool(align_obs.get("alignment_failed", not alignment_used)),
+            "failed": alignment_failed,
             "quality": _safe_str(align_obs.get("alignment_quality")),
             "confidence": align_obs.get("alignment_confidence"),
-            "fallback_reason": _safe_str(align_obs.get("fallback_reason")),
+            "fallback_reason": _safe_str(
+                align_obs.get("fallback_reason") or align_obs.get("details", {}).get("fallback_reason")
+            ),
         }
 
         pre_dt = _parse_dt(pre_time_val)
@@ -260,7 +270,7 @@ class PerceptionAgentAgentic:
             "source": "",
             "geocode_success": False,
         }
-        if lat_val is not None and lon_val is not None and _reverse_geocode_fn is not None:
+        if geocode and lat_val is not None and lon_val is not None and _reverse_geocode_fn is not None:
             geo_out = _reverse_geocode_fn(lat_val, lon_val, language=geocode_language)
             location_context.update(
                 {
@@ -320,4 +330,3 @@ class PerceptionAgentAgentic:
                 "memory_trace": memory.to_dict(),
             },
         }
-

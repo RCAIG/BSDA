@@ -11,6 +11,7 @@ details（details/details，details）。
 # - details
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 
@@ -21,7 +22,7 @@ def _find_repo_root(start: Path) -> Path:
     """
     cur = start.resolve()
     for p in [cur] + list(cur.parents):
-        if (p / "models").exists() and (p / "RAG").exists():
+        if (p / "Agents").is_dir() and (p / "schemas").is_dir():
             return p
     # fallback: details（details）
     return cur.parents[1] if len(cur.parents) > 1 else cur
@@ -37,7 +38,7 @@ PRE_DESC_DIR = str(_REPO_ROOT / "data" / "pre_descriptions")
 POST_DESC_DIR = str(_REPO_ROOT / "data" / "post_descriptions")
 
 # RAG artifacts details（details/details）
-RAG_ARTIFACTS_DIR = str(_REPO_ROOT / "RAG" / "artifacts")
+RAG_ARTIFACTS_DIR = os.getenv("BSDA_RAG_ARTIFACTS", str(_REPO_ROOT / "RAG" / "artifacts"))
 
 # details
 OUTPUT_DIR = str(_AGENT_DIR / "output")
@@ -46,7 +47,7 @@ OUTPUT_DIR = str(_AGENT_DIR / "output")
 PAIR_MAP_CSV = str(_REPO_ROOT / "data" / "pair_map.csv")
 
 # details（details）
-LOCAL_LLM_MODEL_PATH = str(_REPO_ROOT / "models" / "LOCAL_MODEL")
+LOCAL_LLM_MODEL_PATH = os.getenv("LOCAL_VLM_MODEL_PATH", str(_REPO_ROOT / "models" / "LOCAL_MODEL"))
 
 # RAG details
 RAG_TOP_K = 2
@@ -70,4 +71,3 @@ MAX_NEW_TOKENS = 800
 # - Step3（details）details（details rag_hits），details（details），details
 MAX_NEW_TOKENS_STEP1 = 2200
 MAX_NEW_TOKENS_STEP3 = 2000
-

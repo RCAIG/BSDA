@@ -11,13 +11,14 @@ details LLM details Critic details（v0.3）：
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 
 def _find_repo_root(start: Path) -> Path:
     cur = start.resolve()
     for p in [cur] + list(cur.parents):
-        if (p / "models").exists() and (p / "RAG").exists():
+        if (p / "Agents").is_dir() and (p / "schemas").is_dir():
             return p
     return cur.parents[1] if len(cur.parents) > 1 else cur
 
@@ -34,7 +35,7 @@ DEFAULT_RAG_TOP_K = 5
 
 # Local LLM: use local LOCAL_MODEL instruct model
 ENABLE_LLM_CRITIC = True
-LOCAL_LLM_MODEL_PATH = str(_REPO_ROOT / "models" / "LOCAL_MODEL" / "LOCAL_MODEL")
+LOCAL_LLM_MODEL_PATH = os.getenv("LOCAL_VLM_MODEL_PATH", str(_REPO_ROOT / "models" / "LOCAL_MODEL"))
 MAX_NEW_TOKENS = 2000
 # Critic details“details”，details
 TEMPERATURE = 0.0
@@ -54,4 +55,3 @@ ALLOWED_ISSUE_TYPES = [
 ]
 ALLOWED_GRADES = ["minor", "moderate", "severe"]
 ALLOWED_CONFIDENCE_LABELS = ["low", "medium", "high"]
-

@@ -22,7 +22,7 @@ import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 # details tools details
 _AGENTS_ROOT = Path(__file__).resolve().parent.parent
@@ -89,6 +89,7 @@ class CriticAgentRAGWS:
         rag_top_k: int = critic_cfg.DEFAULT_RAG_TOP_K,
         use_llm: Optional[bool] = None,
         enable_web_search: bool = True,
+        generate_fn: Optional[Callable[[str, str], str]] = None,
     ) -> None:
         """
         Args:
@@ -101,6 +102,7 @@ class CriticAgentRAGWS:
         self.rag_top_k = int(rag_top_k)
         self.use_llm = bool(critic_cfg.ENABLE_LLM_CRITIC) if use_llm is None else bool(use_llm)
         self.enable_web_search = enable_web_search
+        self.generate_fn = generate_fn or _generate_llm
         
         # RAG-WS details（details）
         self._ragws: Optional[RAGWS] = None
@@ -302,7 +304,7 @@ class CriticAgentRAGWS:
             "Now output your JSON (no extra text)."
         )
         
-        raw = _generate_llm(system, user)
+        raw = self.generate_fn(system, user)
         obj = _extract_json_object(raw)
         
         if not isinstance(obj, dict):
@@ -383,4 +385,3 @@ def get_critic_agent_ragws(
         use_llm=use_llm,
         enable_web_search=enable_web_search,
     )
-

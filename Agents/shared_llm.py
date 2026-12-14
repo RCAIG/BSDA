@@ -118,8 +118,8 @@ def get_shared_llm(model_path: str) -> Tuple[object, object, object]:
             except Exception:
                 pass
 
-    lower_path = model_path.lower()
-    is_internvl = "internvl" in lower_path
+    identity = f"{model_path} {getattr(cfg, 'model_type', '')}".lower()
+    is_internvl = "internvl" in identity
     attn_impl = "eager" if is_internvl else "sdpa"
     model_loader = AutoModel if is_internvl else AutoModelForCausalLM
 
@@ -170,4 +170,3 @@ def get_shared_llm(model_path: str) -> Tuple[object, object, object]:
 
     _GLOBAL_LOCAL_LLM_CACHE[model_path] = (tokenizer, model, torch)
     return tokenizer, model, torch
-

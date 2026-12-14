@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from orchestrator.langgraph.graph import build_app
+from orchestrator.langgraph.utils import find_repo_root
 
 
 def _ensure_utf8_console() -> None:
@@ -40,7 +40,7 @@ def _find_repo_root(start: Path) -> Path:
 
 def main() -> None:
     _ensure_utf8_console()
-    repo_root = _find_repo_root(Path(__file__).resolve().parent)
+    repo_root = find_repo_root(Path(__file__).resolve().parent)
 
     p = argparse.ArgumentParser(description="Run LangGraph pipeline with Critic-driven revisions")
     p.add_argument("--pre_path", type=str, required=True, help="Pre-disaster Perception JSON description path")
@@ -90,6 +90,8 @@ def main() -> None:
             print(f"[WARN] Failed to initialize VLMClient: {e}")
             vlm_client = None
 
+    from orchestrator.langgraph.graph import build_app
+
     app = build_app()
     pair_id = (args.pair_id or pre_path.stem.replace("_2023", "").replace("_2024", "")).strip()
 
@@ -132,5 +134,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-

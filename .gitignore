@@ -1,0 +1,35 @@
+# Local data and generated files
+.venv/
+__pycache__/
+*.pyc
+models/
+data/
+datasets/
+output/
+outputs/
+results/
+artifacts/
+cache/
+*.csv
+*.json
+*.jsonl
+*.jpg
+*.jpeg
+*.png
+*.pdf
+*.tif
+*.tiff
+*.index
+*.faiss
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# IDE
+.idea/
+.vscode/
+.env
+.env.*
+*.pem
+*.key

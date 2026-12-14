@@ -28,7 +28,7 @@ from typing import Optional
 def _find_repo_root(start: Path) -> Path:
     cur = start.resolve()
     for p in [cur] + list(cur.parents):
-        if (p / "models").exists() and (p / "RAG").exists():
+        if (p / "Agents").is_dir() and (p / "schemas").is_dir():
             return p
     return cur
 
@@ -201,4 +201,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

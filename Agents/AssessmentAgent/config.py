@@ -15,6 +15,7 @@ details：
 # - details
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 
@@ -25,7 +26,7 @@ def _find_repo_root(start: Path) -> Path:
     """
     cur = start.resolve()
     for p in [cur] + list(cur.parents):
-        if (p / "models").exists() and (p / "RAG").exists():
+        if (p / "Agents").is_dir() and (p / "schemas").is_dir():
             return p
     return cur.parents[1] if len(cur.parents) > 1 else cur
 
@@ -34,10 +35,10 @@ _AGENT_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _find_repo_root(_AGENT_DIR)
 
 # RAG artifacts details（details/details/details）
-RAG_ARTIFACTS_DIR = str(_REPO_ROOT / "RAG" / "artifacts")
+RAG_ARTIFACTS_DIR = os.getenv("BSDA_RAG_ARTIFACTS", str(_REPO_ROOT / "RAG" / "artifacts"))
 
 # details（details）
-LOCAL_LLM_MODEL_PATH = str(_REPO_ROOT / "models" / "LOCAL_MODEL" / "LOCAL_MODEL")
+LOCAL_LLM_MODEL_PATH = os.getenv("LOCAL_VLM_MODEL_PATH", str(_REPO_ROOT / "models" / "LOCAL_MODEL"))
 
 # details（3-class）
 DAMAGE_LEVELS = ["minor", "moderate", "severe"]
@@ -60,4 +61,3 @@ ENABLE_OVERALL_LLM_SUMMARY = False
 MAX_NEW_TOKENS_PER_CHANGE = 400
 TEMPERATURE = 0.2
 TOP_P = 0.9
-
