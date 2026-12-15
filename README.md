@@ -30,11 +30,12 @@ python -m reproduction.run \
   --model /path/to/InternVL3_5-8B \
   --artifacts /path/to/retrieval-artifacts \
   --output-dir results/full \
-  --web-search \
-  --reverse-geocode
+  --web-search
 ```
 
-Relative image paths resolve against `--data-root` or, if omitted, against the manifest's parent directory. Run without `--web-search` for local retrieval only. Omit `--reverse-geocode` to use the location supplied in the manifest. Web search and reverse geocoding are opt-in and use public services. Supply a new output directory for each run.
+Relative image paths resolve against `--data-root` or, if omitted, against the manifest's parent directory. Run without `--web-search` for local retrieval only. Supply a new output directory for each run.
+
+The runner uses the manifest's `site_location` by default. To derive locations from coordinates, set `BSDA_NOMINATIM_REVERSE_URL` to the full URL of your Nominatim reverse endpoint, such as `http://localhost:8080/reverse`, and add `--reverse-geocode`. If a lookup fails or coordinates are unavailable, the runner uses `site_location`. Saved manifest locations can be reused across runs.
 
 The runner writes `predictions.jsonl` and `settings.json`. Each successful prediction includes the final grade and confidence, the four agents' outputs, the retrieved evidence, the review rounds, and the elapsed time for the pair. Model loading and warm-up are outside the recorded per-pair timing.
 
@@ -43,11 +44,11 @@ The runner writes `predictions.jsonl` and `settings.json`. Each successful predi
 | Stage | Implementation |
 | --- | --- |
 | Alignment | Apply alignment when the absolute log aspect-ratio difference exceeds `ln(1.2)`. Use SIFT with a 0.75 Lowe ratio, at least 10 retained matches, and RANSAC with a 5-pixel reprojection threshold, at least 8 inliers, and a 25% minimum inlier ratio. The NCC fallback uses 24 scales from 0.35 to 1.15 and a minimum score of 0.20. |
-| Retrieval | The normative and historical indexes use multilingual MiniLM-L12-v2 and all-MiniLM-L6-v2, respectively. Dense and BM25 scores are min–max normalized and fused with weights of 0.6 and 0.4. The cross-encoder ranks the pooled passages and supplies up to five evidence items per question. |
+| Retrieval | Detection and Assessment query both the normative and historical indexes. The Critic queries the normative index locally. The indexes use multilingual MiniLM-L12-v2 and all-MiniLM-L6-v2, respectively. Dense and BM25 scores are min–max normalized and fused with weights of 0.6 and 0.4. The cross-encoder reranks the pooled candidates and supplies up to five evidence items per question. |
 | Web evidence | A material gap after a second local retrieval can trigger a web query when public evidence can address it. A page is admitted only when the dated version is verifiably available by the UTC post-image capture time. |
 | Assessment and review | The uncertain-change weight is 0.2 and the numerical stabilizer is `1e-8`. The Critic can request up to three revision rounds after the initial assessment. |
 
-The executable decoding settings and role-specific prompts are in [`reproduction/settings.py`](reproduction/settings.py) and the corresponding modules in [`Agents/`](Agents/). The LangGraph entry point [`orchestrator/langgraph/run_revision.py`](orchestrator/langgraph/run_revision.py) also accepts previously generated scene descriptions.
+The executable decoding settings and role-specific prompts are in [`reproduction/settings.py`](reproduction/settings.py) and the corresponding modules in [`Agents/`](Agents/). Use `reproduction.run` for the paper's image-pair pipeline. The separate [LangGraph command](orchestrator/langgraph/run_revision.py) takes precomputed scene descriptions and has its own revision and Critic retrieval options.
 
 ## Evaluate predictions
 

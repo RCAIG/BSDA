@@ -461,17 +461,7 @@ class EvidenceProtocol:
         web, attempt = self.execute_search(search_query, cutoff, agent, 'conditional_fallback', trace, record_search)
         if not web:
             return local
-        merged = self.rank(question, local + web)
-        verdict = self.evaluate(agent, question, merged)
-        trace.append({'type': 'enough_after_web', 'agent': agent, 'query': question, **verdict})
-        return self.retain_used_web(agent, question, local, merged, verdict, attempt)
-
-    def retain_used_web(self, agent, question, local, offered, verdict, attempt):
-        supported = [offered[item['evidence_id'] - 1] for item in verdict.get('support', [])
-                     if offered[item['evidence_id'] - 1]['kind'] == 'web']
-        if not supported:
-            return local
-        final = self.rank(question, local + supported)
+        final = self.rank(question, local + web)
         used = {chunk['source'] for chunk in final if chunk['kind'] == 'web'}
         for page in attempt['results']:
             if page['url'] in used:

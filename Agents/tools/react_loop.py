@@ -116,29 +116,29 @@ def parse_react_output(text: str) -> ReActStep:
         return step
     
     # details Thought
-    thought_match = re.search(r"Though<LOCAL_PATH>)(:=Action:|Final Answer:|$)", text, re.DOTALL | re.IGNORECASE)
+    thought_match = re.search(r"Thought:\s*(.+?)(?=Action:|Final Answer:|$)", text, re.DOTALL | re.IGNORECASE)
     if thought_match:
         step.thought = thought_match.group(1).strip()
     
     # details Final Answer
-    final_match = re.search(r"Final Answe<LOCAL_PATH>)", text, re.DOTALL | re.IGNORECASE)
+    final_match = re.search(r"Final Answer:\s*(.+)", text, re.DOTALL | re.IGNORECASE)
     if final_match:
         step.final_answer = final_match.group(1).strip()
         step.is_final = True
         return step
     
     # details Action
-    action_match = re.search(r"Actio<LOCAL_PATH>)", text, re.IGNORECASE)
+    action_match = re.search(r"Action:\s*(\w+)", text, re.IGNORECASE)
     if action_match:
         step.action = action_match.group(1).strip()
     
     # details Action Input
     # details：JSON details、```json details、details JSON
     action_input_patterns = [
-        r"Action Inpu<LOCAL_PATH>)\s*```",
-        r"Action Inpu<LOCAL_PATH>)\s*```",
-        r"Action Inpu<LOCAL_PATH>)",
-        r"Action Inpu<LOCAL_PATH>)(:=Thought:|Action:|Final Answer:|Observation:|$)",
+        r"Action Input:\s*```json\s*(.+?)\s*```",
+        r"Action Input:\s*```\s*(.+?)\s*```",
+        r"Action Input:\s*(\{.+?\})",
+        r"Action Input:\s*(.+?)(?=Thought:|Action:|Final Answer:|Observation:|$)",
     ]
     
     for pattern in action_input_patterns:
@@ -287,7 +287,7 @@ class ReActAgentLoop:
                 return result
             
             if self.config.verbose:
-                print(f"[ReAct] LLM outpu<LOCAL_PATH>")
+                print(f"[ReAct] LLM output:\n{llm_output[:500]}...")
             
             # details
             step = parse_react_output(llm_output)

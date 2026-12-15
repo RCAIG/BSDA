@@ -3,7 +3,7 @@
 """
 rag_query_local.py
 
-details FAISS details（<LOCAL_PATH>
+Query the normative-document FAISS index and retrieve source passages.
 - details：faiss_gov_text.index + faiss_gov_text_meta.jsonl（details，IndexFlatIP + normalize）
 - details：gov_docs_chunks.jsonl（details chunk_id details）
 - details：details LOCAL_MODEL details（details ./models/LOCAL_MODEL）
@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 import re
 import sys
 from dataclasses import dataclass
@@ -323,7 +322,6 @@ def build_argparser() -> argparse.ArgumentParser:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s - %(message)s")
-    os.environ.setdefault("HF_ENDPOINT", "http<LOCAL_PATH>")
     # Windows details（cp1252/gbk），details UTF-8，details
     try:
         if hasattr(sys.stdout, "reconfigure"):

@@ -527,14 +527,14 @@ class CriticAgent:
             f"Allowed issue.type: {critic_cfg.ALLOWED_ISSUE_TYPES}\n"
             f"Allowed proposed_grade: {critic_cfg.ALLOWED_GRADES} or null\n"
             f"Allowed proposed_confidence: {critic_cfg.ALLOWED_CONFIDENCE_LABELS} or null\n\n"
-            "You MUST output a single JSON object with EXACTLY these key<LOCAL_PATH>"
+            "You MUST output a single JSON object with EXACTLY these keys:\n"
             "- overall_judgement\n"
             "- detected_issues\n"
             "- critic_recommendation\n"
             "- _meta\n"
             "Do NOT output any extra text outside this JSON."
         )
-        system = system + "\n\nLanguage requiremen<LOCAL_PATH>"
+        system = system + "\n\nLanguage requirement:\n- Write detected_issues[].description and critic_recommendation.rationale in English.\n"
 
         # Provide explicit facts up-front to reduce misreading.
         current_grade, current_conf = _extract_overall_grade_and_confidence(assessment_output if isinstance(assessment_output, dict) else {})
@@ -558,7 +558,7 @@ class CriticAgent:
             + json.dumps(payload, ensure_ascii=False, indent=2)
             + "\n```\n\n"
             "[OUTPUT REQUIREMENTS]\n"
-            "Output ONLY 1 JSON object with exactly these 4 top-level key<LOCAL_PATH>"
+            "Output ONLY 1 JSON object with exactly these 4 top-level keys:\n"
             "- overall_judgement\n"
             "- detected_issues\n"
             "- critic_recommendation\n"

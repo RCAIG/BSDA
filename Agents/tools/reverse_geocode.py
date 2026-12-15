@@ -3,34 +3,44 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from typing import Any, Dict, Tuple
+from urllib.parse import urlsplit
 
 import requests
 
-_CACHE: Dict[Tuple[float, float, str], Dict[str, Any]] = {}
+REVERSE_URL_ENV = "BSDA_NOMINATIM_REVERSE_URL"
+_CACHE: Dict[Tuple[str, float, float, str], Dict[str, Any]] = {}
 _LOCK = threading.Lock()
 _LAST_CALL_TS = 0.0
+
+
+def configured_reverse_url() -> str:
+    url = os.getenv(REVERSE_URL_ENV, "").strip()
+    endpoint = urlsplit(url)
+    if endpoint.scheme not in ("http", "https") or not endpoint.hostname:
+        raise ValueError(f"Set {REVERSE_URL_ENV} to the full HTTP(S) URL of your Nominatim reverse endpoint.")
+    return url
 
 
 def _cached_key(lat: float, lon: float, language: str) -> Tuple[float, float, str]:
     return (round(float(lat), 6), round(float(lon), 6), language.strip() or "en")
 
 
-def _nominatim_http_reverse(lat: float, lon: float, language: str = "en") -> Dict[str, Any]:
+def _nominatim_http_reverse(url: str, lat: float, lon: float, language: str) -> Dict[str, Any]:
     global _LAST_CALL_TS
 
     with _LOCK:
         now = time.time()
         elapsed = now - _LAST_CALL_TS
-        # Be conservative with Nominatim public endpoint.
+        # Space out requests to the configured service.
         if elapsed < 1.0:
             time.sleep(1.0 - elapsed)
         _LAST_CALL_TS = time.time()
 
-    url = "http<LOCAL_PATH>"
-    headers = {"User-Agent": "DDA-PerceptionAgent/1.0 (research-use)"}
+    headers = {"User-Agent": "BSDA-PerceptionAgent/1.0 (https://github.com/RCAIG/BSDA)"}
     params = {
         "format": "jsonv2",
         "lat": float(lat),
@@ -62,11 +72,11 @@ def _nominatim_http_reverse(lat: float, lon: float, language: str = "en") -> Dic
 
 def reverse_geocode_location(lat: float, lon: float, language: str = "en") -> Dict[str, Any]:
     """
-    Reverse geocode via Nominatim with in-process cache.
+    Reverse geocode via the configured Nominatim service with an in-process cache.
     Returns a normalized dict and never raises.
     """
     try:
-        key = _cached_key(lat, lon, language)
+        coordinates = _cached_key(lat, lon, language)
     except Exception:
         return {
             "success": False,
@@ -76,13 +86,13 @@ def reverse_geocode_location(lat: float, lon: float, language: str = "en") -> Di
             "address": {},
         }
 
-    if key in _CACHE:
-        cached = dict(_CACHE[key])
-        cached["cache_hit"] = True
-        return cached
-
     try:
-        out = _nominatim_http_reverse(lat=float(lat), lon=float(lon), language=language)
+        url = configured_reverse_url()
+        key = (url, *coordinates)
+        if key in _CACHE:
+            return _CACHE[key] | {"cache_hit": True}
+
+        out = _nominatim_http_reverse(url, float(lat), float(lon), language)
         out["cache_hit"] = False
         _CACHE[key] = dict(out)
         return out

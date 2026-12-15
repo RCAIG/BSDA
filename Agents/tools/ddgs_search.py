@@ -6,7 +6,7 @@ Agents/tools/ddgs_search.py
 
 DDGS details。
 details deedy5/ddgs details。
-GitHub: http<LOCAL_PATH>
+GitHub: https://github.com/deedy5/ddgs
 
 details：pip install ddgs
 """
@@ -31,7 +31,7 @@ class DDGSSearchTool(Tool):
     - news: details
     - images: details
     
-    GitHub: http<LOCAL_PATH>
+    GitHub: https://github.com/deedy5/ddgs
     """
     
     name: str = "web_search"

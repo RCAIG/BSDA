@@ -93,12 +93,19 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for reports and run settings")
     parser.add_argument("--web-search", action=argparse.BooleanOptionalAction, default=False, help="Enable dated web evidence")
     parser.add_argument("--reverse-geocode", action=argparse.BooleanOptionalAction, default=False,
-                        help="Resolve coordinates through the configured geocoder")
+                        help="Resolve coordinates through the geocoder at BSDA_NOMINATIM_REVERSE_URL")
     parser.add_argument("--max-revisions", type=int, default=3)
     args = parser.parse_args()
 
     if args.max_revisions < 0:
         parser.error("--max-revisions must be nonnegative")
+    if args.reverse_geocode:
+        from Agents.tools.reverse_geocode import configured_reverse_url
+
+        try:
+            configured_reverse_url()
+        except ValueError as error:
+            parser.error(str(error))
     if args.output_dir.exists():
         parser.error("--output-dir already exists; provide a new directory")
     if not (args.model / "config.json").is_file():

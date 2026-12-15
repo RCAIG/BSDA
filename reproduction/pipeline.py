@@ -22,7 +22,15 @@ from .settings import (
 )
 
 
-SCENE_SYSTEM = """You are the Assessment Agent establishing the overall visible scene damage grade. Use the provided weighted mean of per-change severity scores from Eq. (4), the semantics of the observed changes, and their cited retrieved evidence. The mean is a summary; do not invent cutoffs. Consider built structures, infrastructure and other scene elements. Uncertain changes carry the supplied weight and cannot by themselves establish severe damage. Keep conclusions supported by the observed evidence. If the evidence is incomplete, state uncertainty. Use any Critic feedback only to reassess evidence. Return exactly one JSON object with predicted_damage_level (minor, moderate, or severe), confidence (0 to 1), and reasoning_summary (English)."""
+SCENE_SYSTEM = (
+    "You are the Assessment Agent establishing the overall visible scene damage grade. "
+    "Use the weighted mean of per-change severity scores from Eq. (4), the descriptions of the observed "
+    "changes, and their cited retrieved evidence. Use the weighted mean as a summary without inventing "
+    "grade thresholds. Consider the dominant impact on critical assets and overall scene functionality, "
+    "including buildings and infrastructure. If the evidence is incomplete, state uncertainty. "
+    "Use any Critic feedback only to reassess the evidence. Return exactly one JSON object with "
+    "predicted_damage_level (minor, moderate, or severe), confidence (0 to 1), and reasoning_summary (English)."
+)
 DETECTION_ID_FORMAT = ("\nReturn a compact JSON object with the three requested arrays. Place only existing change ID strings in each array. "
                        "Do not copy the change objects, descriptions, cited text, or evidence. Assign each candidate ID to exactly one array. "
                        'Example format: {"confirmed_disaster_damage":["chg_001"],"likely_pseudo_change":["chg_002"],"uncertain":[]}. '
@@ -246,14 +254,20 @@ class AssessmentWorkflow:
         return self.parse_perception(raw, path)
 
     def detection_search(self, query, top_k):
-        return [as_chunk(hit, 'normative') for hit in self.detection_rag.search(query, top_k=top_k)]
+        normative = [as_chunk(hit, 'normative') for hit in self.detection_rag.search(query, top_k=top_k)]
+        return normative + self.historical_search(query, top_k)
 
     def government_search(self, query, top_k):
         return [as_chunk(hit, 'normative') for hit in self.assessment_rag.search_gov_rules(query, top_k=top_k)]
 
+    def historical_search(self, query, top_k):
+        return [
+            as_chunk(hit, 'historical')
+            for hit in self.assessment_rag.search_history_cases(query, top_k=top_k)
+        ]
+
     def assessment_search(self, query, top_k):
-        return self.government_search(query, top_k) + [as_chunk(hit, 'historical') for hit in
-                    self.assessment_rag.search_history_cases(query, top_k=top_k)]
+        return self.government_search(query, top_k) + self.historical_search(query, top_k)
 
     def retrieve(self, agent, query, local_search):
         started = time.perf_counter()

@@ -118,9 +118,8 @@ class LOCAL_MODELVLClient:
             if "model type `local_vlm_model_type`" in msg or "local_vlm_model_type" in msg:
                 raise RuntimeError(
                     "Your Transformers version is too old to load LOCAL_MODEL (model_type=local_vlm_model_type).\n"
-                    "Please upgrade Transformers (recommended: latest) and retr<LOCAL_PATH>"
+                    "Upgrade Transformers and retry.\n"
                     "  - pip install -U transformers accelerate\n"
-                    "  - or pip install git+http<LOCAL_PATH>"
                     "Optional (LOCAL_MODEL multimodal utils):\n"
                     "  - pip install your-vlm-utils[decord]\n"
                     f"Original error: {e}"

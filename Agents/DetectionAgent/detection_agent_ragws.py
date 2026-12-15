@@ -349,7 +349,7 @@ class DetectionAgentRAGWS:
             "Below are pre-disaster and post-disaster text descriptions (structured JSON) of the same location. "
             "Your task is to extract changes only, without judging whether they are disaster-related.\n\n"
             "Output requirement: Output only a single JSON object (no markdown code blocks).\n\n"
-            "JSON schem<LOCAL_PATH>"
+            "JSON schema:\n"
             "{\n"
             '  "changes": [\n'
             "    {\n"
@@ -492,13 +492,13 @@ class DetectionAgentRAGWS:
 
         return (
             f"You are a disaster analysis Detection Agent. Disaster type: {self.hazard_type}.\n\n"
-            "For each change, classify int<LOCAL_PATH>"
+            "For each change, classify into:\n"
             "1) confirmed_disaster_damage: High confidence disaster-related\n"
             "2) likely_pseudo_change: High confidence non-disaster causes\n"
             "3) uncertain: Insufficient evidence\n\n"
             "[Change entries and their RAG hits]\n"
             f"{changes_json}\n\n"
-            "Output a JSON object with these key<LOCAL_PATH>"
+            "Output a JSON object with these keys:\n"
             "- confirmed_disaster_damage: []\n"
             "- likely_pseudo_change: []\n"
             "- uncertain: []\n"

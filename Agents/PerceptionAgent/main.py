@@ -37,7 +37,6 @@ LOGGER = logging.getLogger("single_image_perception")
 Image.MAX_IMAGE_PIXELS = None
 
 # ---- Defaults ----
-os.environ.setdefault("HF_ENDPOINT", "http<LOCAL_PATH>")
 HF_TOKEN = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACEHUB_API_TOKEN")
 
 
